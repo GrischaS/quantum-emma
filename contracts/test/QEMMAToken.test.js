@@ -10,9 +10,14 @@ const { loadFixture }  = require("@nomicfoundation/hardhat-toolbox/network-helpe
 describe("QEMMAToken", function () {
   // ─── FIXTURE ──────────────────────────────────────────────
   async function deployTokenFixture() {
-    const [owner, alice, bob, treasury, miner] = await ethers.getSigners();
+    const [owner, alice, bob, treasury, miner, reserve] =
+      await ethers.getSigners();
     const QEMMAToken = await ethers.getContractFactory("QEMMAToken");
-    const token = await QEMMAToken.deploy();
+    const token = await QEMMAToken.deploy(
+      treasury.address,
+      miner.address,
+      reserve.address
+    );
     await token.waitForDeployment();
     return { token, owner, alice, bob, treasury, miner };
   }

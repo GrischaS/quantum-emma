@@ -11,7 +11,7 @@ const fs     = require("fs");
 const https  = require("https");
 
 // ── App metadata ────────────────────────────────────────────
-const APP_VERSION  = "5.0.0";
+const APP_VERSION  = "5.6.0";
 const APP_NAME     = "Quantum Emma Enterprise";
 const TRAY_TOOLTIP = `${APP_NAME} v${APP_VERSION}`;
 const PROD_URL     = "https://quantum-emma-app.base44.app";

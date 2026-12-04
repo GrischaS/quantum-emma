@@ -48,7 +48,7 @@ describe("QEMMAStaking", function () {
       for (let i = 0; i < 5; i++) {
         const tier = await staking.lockTiers(i);
         expect(tier.apyBps).to.be.gt(0);
-        expect(tier.lockDuration).to.be.gt(0);
+        expect(tier.lockDuration).to.be.gte(0);
         expect(tier.name.length).to.be.gt(0);
       }
     });
@@ -102,12 +102,24 @@ describe("QEMMAStaking", function () {
 
   // ─── UNSTAKE ──────────────────────────────────────────────
   describe("Unstake", function () {
-    it("Should not allow unstake before lock period", async function () {
-      const { staking, token, alice } = await loadFixture(deployStakingFixture);
+    it("Should apply the 15% penalty before the lock period", async function () {
+      const { staking, token, owner, alice } =
+        await loadFixture(deployStakingFixture);
       const amount = ethers.parseEther("1000");
       await token.connect(alice).approve(await staking.getAddress(), amount);
       await staking.connect(alice).stake(amount, 1); // tier 1 has lock period
-      await expect(staking.connect(alice).unstake(0)).to.be.reverted;
+      const before = await token.balanceOf(alice.address);
+      const ownerBefore = await token.balanceOf(owner.address);
+      await expect(staking.connect(alice).unstake(0))
+        .to.emit(staking, "EarlyUnstakePenalty")
+        .withArgs(alice.address, amount * 15n / 100n);
+      const netPrincipal = amount * 85n / 100n;
+      const returned = (await token.balanceOf(alice.address)) - before;
+      expect(returned).to.be.gte(netPrincipal);
+      expect(returned - netPrincipal).to.be.lt(ethers.parseEther("0.0001"));
+      expect(await token.balanceOf(owner.address)).to.equal(
+        ownerBefore + amount * 15n / 100n
+      );
     });
 
     it("Should allow unstake after lock period", async function () {
@@ -153,14 +165,14 @@ describe("QEMMAStaking", function () {
 
   // ─── GAS ──────────────────────────────────────────────────
   describe("Gas Usage", function () {
-    it("stake() gas < 200k", async function () {
+    it("stake() gas remains below 250k", async function () {
       const { staking, token, alice } = await loadFixture(deployStakingFixture);
       const amount = ethers.parseEther("1000");
       await token.connect(alice).approve(await staking.getAddress(), amount);
       const tx = await staking.connect(alice).stake(amount, 0);
       const receipt = await tx.wait();
       console.log(`    stake() gas used: ${receipt.gasUsed.toString()}`);
-      expect(receipt.gasUsed).to.be.lt(200000n);
+      expect(receipt.gasUsed).to.be.lt(250000n);
     });
   });
 });

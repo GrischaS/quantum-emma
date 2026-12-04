@@ -4,7 +4,7 @@
 //  © 2026 Grigori Saks — All Rights Reserved
 // ============================================================
 
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
 const fs = require("fs");
 const path = require("path");
 
@@ -27,10 +27,18 @@ ${PURPLE}╔══════════════════════�
   `);
 
   const [deployer] = await ethers.getSigners();
-  const balance    = await deployer.provider.getBalance(deployer.address);
-  const network    = await deployer.provider.getNetwork();
+  if (!deployer) {
+    const localNetwork = network.name === "hardhat" || network.name === "localhost";
+    const action = localNetwork
+      ? "start/configure a local node with an unlocked account"
+      : "set DEPLOYER_PRIVATE_KEY to a dedicated, non-zero signing key";
+    throw new Error(`No deployment signer is configured for "${network.name}"; ${action}.`);
+  }
 
-  log(CYAN, `Network:    ${network.name} (chainId: ${network.chainId})`);
+  const balance    = await deployer.provider.getBalance(deployer.address);
+  const networkInfo = await deployer.provider.getNetwork();
+
+  log(CYAN, `Network:    ${network.name} (chainId: ${networkInfo.chainId})`);
   log(CYAN, `Deployer:   ${deployer.address}`);
   log(GOLD, `Balance:    ${ethers.formatEther(balance)} ETH`);
   log(GOLD, `Owner:      Grigori Saks — grischasaks@gmail.com`);
@@ -87,7 +95,11 @@ ${PURPLE}╔══════════════════════�
   // Uniswap V3 Router address (same on all networks)
   const UNISWAP_V3_ROUTER = "0xE592427A0AEce92De3Edee1F18E0157C05861564";
   const Swap = await ethers.getContractFactory("QEMMASwap");
-  const swap = await Swap.deploy(addresses.QEMMAToken);
+  const swap = await Swap.deploy(
+    addresses.QEMMAToken,
+    process.env.UNISWAP_V3_ROUTER ||
+      "0xE592427A0AEce92De3Edee1F18E0157C05861564"
+  );
   await swap.waitForDeployment();
   addresses.QEMMASwap = await swap.getAddress();
   log(GREEN, `✅ QEMMASwap deployed: ${addresses.QEMMASwap}`);
@@ -129,7 +141,7 @@ ${PURPLE}╔══════════════════════�
   // ── Save addresses ────────────────────────────────────────
   const deploymentData = {
     network:    network.name,
-    chainId:    network.chainId.toString(),
+    chainId:    networkInfo.chainId.toString(),
     deployer:   deployer.address,
     owner:      "Grigori Saks — grischasaks@gmail.com",
     timestamp:  new Date().toISOString(),
@@ -149,7 +161,7 @@ ${GOLD}╔═══════════════════════�
 ║              DEPLOYMENT COMPLETE ✅                   ║
 ╚══════════════════════════════════════════════════════╝${RESET}
 
-${CYAN}Network:${RESET}    ${network.name} (${network.chainId})
+${CYAN}Network:${RESET}    ${network.name} (${networkInfo.chainId})
 ${CYAN}Duration:${RESET}   ${((Date.now()-startTime)/1000).toFixed(1)}s
 ${CYAN}Owner:${RESET}      Grigori Saks
 

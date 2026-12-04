@@ -46,7 +46,13 @@ describe("QEMMAMetaCodex", function () {
 
     it("All modules should have valid types", async function () {
       const { codex } = await loadFixture(deployCodexFixture);
-      const validTypes = ["LEARNING", "HEALING", "PREDICTION", "OPTIMIZATION"];
+      const validTypes = [
+        "LEARNING",
+        "HEALING",
+        "PREDICTION",
+        "OPTIMIZATION",
+        "META_CONDUCTOR",
+      ];
       for (let i = 1; i <= 12; i++) {
         const mod = await codex.modules(i);
         expect(validTypes).to.include(mod.moduleType);

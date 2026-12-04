@@ -22,7 +22,7 @@ describe("QEMMASwap", function () {
     await tokenB.waitForDeployment();
 
     const QEMMASwap = await ethers.getContractFactory("QEMMASwap");
-    const swap = await QEMMASwap.deploy(MOCK_ROUTER);
+    const swap = await QEMMASwap.deploy(await tokenA.getAddress(), MOCK_ROUTER);
     await swap.waitForDeployment();
 
     await tokenA.transfer(alice.address, ethers.parseEther("10000"));

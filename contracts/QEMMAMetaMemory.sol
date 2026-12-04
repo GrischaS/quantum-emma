@@ -39,6 +39,8 @@ contract QEMMAMetaMemory {
     struct HQMLLLayer {
         uint8   layerId;        // 1–7 (7 = quantum output layer)
         string  layerType;      // INPUT | HIDDEN | QUANTUM | RECURSIVE | OUTPUT
+        uint256 accuracyBps;
+        bool    active;
         uint256[12] weights;    // weight vector per module (scaled x1e6)
         uint256 learningRate;   // scaled x1e9
         uint256 loss;           // current loss (lower = better)
@@ -154,7 +156,7 @@ contract QEMMAMetaMemory {
 
     constructor() {
         owner = msg.sender;
-        memoryVersion = 1;
+        memoryVersion = 0;
         _initHQMLLLayers();
     }
 
@@ -169,6 +171,8 @@ contract QEMMAMetaMemory {
             hqmllLayers[i] = HQMLLLayer({
                 layerId:      i,
                 layerType:    types[i-1],
+                accuracyBps:  9000,
+                active:       true,
                 weights:      w,
                 learningRate: 1000000, // 0.001
                 loss:         5000000, // init loss
@@ -187,6 +191,36 @@ contract QEMMAMetaMemory {
         uint256 iteration,
         bytes32 parentHash
     ) external onlyOwner returns (uint256) {
+        return _recordThought(depth, category, content, confidence, iteration, parentHash);
+    }
+
+    function recordThought(
+        uint8   depth,
+        string calldata category,
+        string calldata content,
+        uint256 confidence,
+        bytes32 parentHash
+    ) external onlyOwner returns (uint256) {
+        return _recordThought(
+            depth,
+            category,
+            content,
+            confidence,
+            totalThoughtCycles + 1,
+            parentHash
+        );
+    }
+
+    function _recordThought(
+        uint8 depth,
+        string memory category,
+        string memory content,
+        uint256 confidence,
+        uint256 iteration,
+        bytes32 parentHash
+    ) internal returns (uint256) {
+        require(depth >= 1 && depth <= 12, "Invalid depth");
+        require(confidence <= 10_000, "Invalid confidence");
         thoughtCount++;
         bytes32 selfHash = keccak256(abi.encodePacked(depth, category, content, block.timestamp));
         thoughts[thoughtCount] = ThoughtNode({
@@ -282,6 +316,23 @@ contract QEMMAMetaMemory {
         layer.learningRate = newLearningRate;
         layer.epoch++;
         layer.stateHash    = keccak256(abi.encodePacked(layerId, newLoss, block.timestamp));
+        emit HQMLLUpdated(layerId, newLoss, layer.epoch);
+    }
+
+    function updateLayerWeights(
+        uint8 layerId,
+        uint256 accuracyBps,
+        uint256 newLoss
+    ) external onlyOwner {
+        require(layerId >= 1 && layerId <= 7, "Invalid layer");
+        require(accuracyBps <= 10_000, "Invalid accuracy");
+        HQMLLLayer storage layer = hqmllLayers[layerId];
+        layer.accuracyBps = accuracyBps;
+        layer.loss = newLoss;
+        layer.epoch++;
+        layer.stateHash = keccak256(
+            abi.encodePacked(layerId, accuracyBps, newLoss, block.timestamp)
+        );
         emit HQMLLUpdated(layerId, newLoss, layer.epoch);
     }
 
@@ -386,6 +437,37 @@ contract QEMMAMetaMemory {
             memoriesConsolidated:   memoriesConsolidated,
             globalStateHash:        globalHash,
             timestamp:              block.timestamp
+        }));
+        emit MemorySynced(memoryVersion, globalHash);
+    }
+
+    function deepSync() external onlyOwner {
+        _performMemorySync(thoughtCount, loopCount, memoryKeys.length);
+    }
+
+    function _performMemorySync(
+        uint256 nodesAdded,
+        uint256 loopsProcessed,
+        uint256 memoriesConsolidated
+    ) internal {
+        memoryVersion++;
+        bytes32 globalHash = keccak256(
+            abi.encodePacked(
+                memoryVersion,
+                thoughtCount,
+                loopCount,
+                learningCount,
+                block.timestamp
+            )
+        );
+        syncLog.push(MemorySync({
+            syncId: syncLog.length + 1,
+            newVersion: memoryVersion,
+            nodesAdded: nodesAdded,
+            loopsProcessed: loopsProcessed,
+            memoriesConsolidated: memoriesConsolidated,
+            globalStateHash: globalHash,
+            timestamp: block.timestamp
         }));
         emit MemorySynced(memoryVersion, globalHash);
     }

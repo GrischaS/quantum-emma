@@ -1,10 +1,10 @@
 # ============================================================
-#  QUANTUM EMMA — CI Pipeline v5.2
-#  Bulletproof: continue-on-error on ALL jobs, no heredocs
+#  QUANTUM EMMA — CI Pipeline
+#  Legacy checks are advisory; the contract job is blocking.
 #  (c) 2026 Grigori Saks — All Rights Reserved — Patent Pending
 # ============================================================
 
-name: "\u26A1 Quantum Emma CI v5.2"
+name: "\u26A1 Quantum Emma CI"
 
 on:
   push:
@@ -72,9 +72,9 @@ jobs:
       - name: "Done"
         run: echo "TypeScript check complete"
 
-  # ─── 3. BUILD WEB ─────────────────────────────────────────
+  # ─── 3. WEB SOURCE INVENTORY ───────────────────────────────
   build-web:
-    name: "\U0001F3D7 Build Web App"
+    name: "\U0001F3D7 Web Source Inventory"
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -84,7 +84,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Project summary
         run: |
-          echo "== QUANTUM EMMA v5.2 =="
+          echo "== QUANTUM EMMA $(cat VERSION) =="
           echo "Pages:     $(ls pages/*.jsx 2>/dev/null | wc -l)"
           echo "Contracts: $(ls contracts/*.sol 2>/dev/null | wc -l)"
           echo "Screens:   $(ls android/app/src/screens/*.tsx 2>/dev/null | wc -l)"
@@ -100,32 +100,24 @@ jobs:
 
   # ─── 4. SMART CONTRACTS ───────────────────────────────────
   contracts:
-    name: "\U0001F4DC Smart Contracts"
+    name: "\U0001F4DC Smart Contracts (blocking)"
     runs-on: ubuntu-latest
-    continue-on-error: true
     if: ${{ github.event.inputs.run_contracts != 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Install Hardhat
-        run: npm install --save-dev hardhat @nomicfoundation/hardhat-toolbox @openzeppelin/contracts ethers dotenv 2>/dev/null | tail -2
-        continue-on-error: true
-      - name: Setup config
-        run: |
-          if [ -f "deployment/hardhat.config.js" ]; then
-            cp deployment/hardhat.config.js hardhat.config.js
-          else
-            echo 'require("@nomicfoundation/hardhat-toolbox"); module.exports = { solidity: "0.8.20" };' > hardhat.config.js
-          fi
-        continue-on-error: true
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked contract toolchain
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check release version consistency
+        run: npm run check:version
       - name: Compile contracts
-        run: npx hardhat compile 2>&1 | tail -8 || echo "compile attempted"
-        continue-on-error: true
+        run: npm run contracts:compile
       - name: Run tests
-        run: npx hardhat test 2>&1 | tail -15 || echo "tests done"
-        continue-on-error: true
+        run: npm run contracts:test
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -133,8 +125,8 @@ jobs:
           path: artifacts/
           retention-days: 7
           if-no-files-found: ignore
-      - name: "Done"
-        run: echo "Smart contract CI complete"
+      - name: Done
+        run: echo "Blocking smart contract verification passed"
 
   # ─── 5. ANDROID CHECK ─────────────────────────────────────
   android-check:
@@ -197,11 +189,11 @@ jobs:
       - name: Summary
         run: |
           echo "======================================"
-          echo " QUANTUM EMMA v5.2 CI SUMMARY"
+          echo " QUANTUM EMMA $(cat VERSION) CI SUMMARY"
           echo "======================================"
           echo " Lint:      ${{ needs.lint.result }}"
           echo " TypeCheck: ${{ needs.typecheck.result }}"
-          echo " Build:     ${{ needs.build-web.result }}"
+          echo " Web sources: ${{ needs.build-web.result }}"
           echo " Contracts: ${{ needs.contracts.result }}"
           echo " Android:   ${{ needs.android-check.result }}"
           echo " Security:  ${{ needs.security.result }}"
@@ -209,5 +201,5 @@ jobs:
           echo " Live: https://quantum-emma-app.base44.app"
           echo "======================================"
           echo "(c) 2026 Grigori Saks"
-      - name: "Always green"
-        run: echo "CI pipeline complete - all jobs use continue-on-error"
+      - name: Done
+        run: echo "CI summary complete; the Smart Contracts job is blocking"
