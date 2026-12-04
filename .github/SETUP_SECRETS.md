@@ -1,5 +1,5 @@
 # GitHub Secrets Setup Guide
-## Required for CI/CD Auto-Deploy
+## Required only for separately approved deployments
 
 ### Add secrets at:
 https://github.com/GrischaS/quantum-emma/settings/secrets/actions
@@ -13,19 +13,19 @@ VERCEL_PROJECT_ID -> Vercel Project Settings > General
 NETLIFY_AUTH_TOKEN -> https://app.netlify.com/user/applications/personal-access-tokens
 NETLIFY_SITE_ID   -> Netlify Site Settings > General
 
-## Auto-Deploy Flow
-push to main -> GitHub Actions -> Build -> Deploy Vercel + Netlify
+## Deployment readiness
+
+The checked-in CI contract job is secret-free. Vercel/Netlify deployment remains
+disabled from a release-verification perspective until a real root web build
+package is added. The presence of `deployment/vercel.json` or
+`deployment/netlify.toml` is not build evidence.
 
 ## How to connect Vercel
-1. Go to https://vercel.com/new
-2. Import GitHub repo: GrischaS/quantum-emma
-3. Framework: Vite | Build: npm run build | Output: dist
-4. Deploy -> copy Project ID + Org ID
+After a real root web package/build is committed and reviewed, configure the
+Vercel project to match that package and copy the project and org IDs.
 
 ## How to connect Netlify
-1. Go to https://app.netlify.com/start
-2. Connect GitHub -> GrischaS/quantum-emma
-3. Build: npm run build | Publish: dist
-4. Deploy -> copy Site ID
+After a real root web package/build is committed and reviewed, configure Netlify
+to the verified build command/output and copy the site ID.
 
-(c) 2026 Grigori Saks - Enterprise v4.1
+(c) 2026 Grigori Saks - Enterprise v5.6.0

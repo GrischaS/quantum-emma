@@ -15,7 +15,11 @@ describe("QEMMA Integration — Full Ecosystem", function () {
 
     // 1. Deploy Token
     const QEMMAToken    = await ethers.getContractFactory("QEMMAToken");
-    const token         = await QEMMAToken.deploy();
+    const token         = await QEMMAToken.deploy(
+      alice.address,
+      bob.address,
+      treasury.address
+    );
     await token.waitForDeployment();
     const tokenAddr     = await token.getAddress();
 

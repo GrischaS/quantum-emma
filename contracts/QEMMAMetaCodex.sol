@@ -151,6 +151,31 @@ contract QEMMAMetaCodex {
         uint256 deltaAccuracyBps,
         bytes32 newStateHash
     ) external onlyOwner {
+        _recordModuleEvolution(moduleId, evolutionType, deltaAccuracyBps, newStateHash);
+    }
+
+    function evolveModule(uint8 moduleId) external onlyOwner {
+        require(moduleId >= 1 && moduleId <= 12, "Invalid module");
+        _recordModuleEvolution(
+            moduleId,
+            "SELF_OPTIMIZE",
+            10,
+            keccak256(
+                abi.encodePacked(
+                    modules[moduleId].stateHash,
+                    block.timestamp,
+                    block.prevrandao
+                )
+            )
+        );
+    }
+
+    function _recordModuleEvolution(
+        uint8 moduleId,
+        string memory evolutionType,
+        uint256 deltaAccuracyBps,
+        bytes32 newStateHash
+    ) internal {
         require(moduleId >= 1 && moduleId <= 12, "Invalid module");
         MetaModule storage m = modules[moduleId];
 
@@ -190,6 +215,43 @@ contract QEMMAMetaCodex {
         bool successful,
         bytes calldata rawData
     ) external onlyOwner returns (uint256) {
+        return _recordExperiment(
+            name,
+            hypothesis,
+            result,
+            moduleId,
+            improvementBps,
+            successful,
+            rawData
+        );
+    }
+
+    function recordExperiment(
+        string calldata name,
+        string calldata hypothesis,
+        uint8 moduleId
+    ) external onlyOwner returns (uint256) {
+        return _recordExperiment(
+            name,
+            hypothesis,
+            "",
+            moduleId,
+            0,
+            true,
+            ""
+        );
+    }
+
+    function _recordExperiment(
+        string memory name,
+        string memory hypothesis,
+        string memory result,
+        uint8 moduleId,
+        uint256 improvementBps,
+        bool successful,
+        bytes memory rawData
+    ) internal returns (uint256) {
+        require(moduleId >= 1 && moduleId <= 12, "Invalid module");
         experimentCount++;
         experiments[experimentCount] = Experiment({
             id:                experimentCount,
@@ -206,6 +268,12 @@ contract QEMMAMetaCodex {
         moduleExperiments[moduleId].push(experimentCount);
         emit ExperimentRecorded(experimentCount, name, successful);
         return experimentCount;
+    }
+
+    function incrementVersion() external onlyOwner {
+        uint256 old = codexVersion;
+        codexVersion++;
+        emit CodexVersionUpdated(old, codexVersion);
     }
 
     // ─── PORTFOLIO SNAPSHOTS ──────────────────────────────────────────────────

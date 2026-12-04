@@ -8,10 +8,19 @@
 
 set -e
 
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT_DIR"
+
 TYPE=${1:-patch}
 MSG=${2:-"Quantum Emma release"}
 
-CURRENT=$(cat VERSION 2>/dev/null || echo "4.1.0")
+if [ ! -f VERSION ]; then
+  echo "VERSION is missing; refusing to invent a release version."
+  exit 1
+fi
+
+node scripts/check-version.js
+CURRENT=$(cat VERSION)
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
 
 case "$TYPE" in
@@ -25,9 +34,20 @@ NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
 TAG="v${NEW_VERSION}"
 
 echo "📦 Bumping: $CURRENT → $NEW_VERSION"
-echo "$NEW_VERSION" > VERSION
+node scripts/check-version.js --write "$NEW_VERSION"
+node scripts/check-version.js
 
-git add VERSION
+git add \
+  VERSION \
+  package.json \
+  package-lock.json \
+  android/package.json \
+  android/app.json \
+  electron/main.js \
+  electron/preload.js \
+  deployment/vercel.json \
+  deployment/netlify.toml \
+  .github/workflows/release-notes.yml
 git commit -m "chore: Bump version to $TAG — $MSG"
 git tag -a "$TAG" -m "Quantum Emma Enterprise $TAG
 

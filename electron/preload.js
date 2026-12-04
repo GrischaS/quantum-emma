@@ -14,6 +14,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   maximizeWindow:    ()            => ipcRenderer.invoke("maximize-window"),
   hideWindow:        ()            => ipcRenderer.invoke("hide-window"),
   isElectron:        true,
-  version:           "5.0.0",
+  version:           "5.6.0",
   platform:          process.platform,
 });

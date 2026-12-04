@@ -64,7 +64,6 @@ jobs:
       - name: 🔨 Compile Contracts
         id: compile
         run: |
-          cp deployment/hardhat.config.js hardhat.config.js || true
           npx hardhat compile 2>&1 | tail -5 || echo 'compile attempted'
           echo "ok=true" >> $GITHUB_OUTPUT
           echo "✅ Contracts CI done"
@@ -182,7 +181,6 @@ jobs:
       - name: ⛓ Deploy 7 Contracts to Sepolia
         if: steps.check.outputs.ready == 'true'
         run: |
-          cp deployment/hardhat.config.js hardhat.config.js
           npx hardhat run contracts/deploy/deploy.js --network sepolia
         env:
           ALCHEMY_API_KEY:      ${{ secrets.ALCHEMY_API_KEY }}

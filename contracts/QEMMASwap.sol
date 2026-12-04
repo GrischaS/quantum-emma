@@ -39,8 +39,7 @@ interface IWETH {
 contract QEMMASwap {
 
     // ─── ADDRESSES ────────────────────────────────────────────────────────────
-    ISwapRouter public constant UNISWAP_V3_ROUTER =
-        ISwapRouter(0xE592427A0AEce92De3Edee1F18E0157C05861564);
+    address public immutable uniswapRouter;
     address public constant WETH =
         0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
     address public constant USDT =
@@ -50,6 +49,8 @@ contract QEMMASwap {
 
     address public immutable qemmaToken;
     address public owner;
+    uint24 public defaultFeeTier = FEE_MEDIUM;
+    mapping(address => bool) public isWhitelisted;
 
     // ─── POOL FEES ────────────────────────────────────────────────────────────
     uint24 public constant FEE_LOW    = 500;   // 0.05% — stable pairs
@@ -79,8 +80,11 @@ contract QEMMASwap {
 
     modifier onlyOwner() { require(msg.sender == owner, "Not owner"); _; }
 
-    constructor(address _qemmaToken) {
+    constructor(address _qemmaToken, address _uniswapRouter) {
+        require(_qemmaToken != address(0), "Invalid token");
+        require(_uniswapRouter != address(0), "Invalid router");
         qemmaToken = _qemmaToken;
+        uniswapRouter = _uniswapRouter;
         owner = msg.sender;
     }
 
@@ -94,12 +98,12 @@ contract QEMMASwap {
         require(msg.value > 0, "Send ETH");
 
         IWETH(WETH).deposit{value: msg.value}();
-        IWETH(WETH).approve(address(UNISWAP_V3_ROUTER), msg.value);
+        IWETH(WETH).approve(uniswapRouter, msg.value);
 
         ISwapRouter.ExactInputSingleParams memory params = ISwapRouter.ExactInputSingleParams({
             tokenIn:           WETH,
             tokenOut:          qemmaToken,
-            fee:               FEE_MEDIUM,
+            fee:               defaultFeeTier,
             recipient:         msg.sender,
             deadline:          deadline,
             amountIn:          msg.value,
@@ -107,7 +111,7 @@ contract QEMMASwap {
             sqrtPriceLimitX96: 0
         });
 
-        amountOut = UNISWAP_V3_ROUTER.exactInputSingle(params);
+        amountOut = ISwapRouter(uniswapRouter).exactInputSingle(params);
 
         _recordSwap(msg.sender, WETH, qemmaToken, msg.value, amountOut);
         totalVolumeETH += msg.value;
@@ -124,12 +128,12 @@ contract QEMMASwap {
     ) external returns (uint256 amountOut) {
         require(amountIn > 0, "Amount must be > 0");
         IERC20(qemmaToken).transferFrom(msg.sender, address(this), amountIn);
-        IERC20(qemmaToken).approve(address(UNISWAP_V3_ROUTER), amountIn);
+        IERC20(qemmaToken).approve(uniswapRouter, amountIn);
 
         ISwapRouter.ExactInputSingleParams memory params = ISwapRouter.ExactInputSingleParams({
             tokenIn:           qemmaToken,
             tokenOut:          WETH,
-            fee:               FEE_MEDIUM,
+            fee:               defaultFeeTier,
             recipient:         address(this),
             deadline:          deadline,
             amountIn:          amountIn,
@@ -137,7 +141,7 @@ contract QEMMASwap {
             sqrtPriceLimitX96: 0
         });
 
-        amountOut = UNISWAP_V3_ROUTER.exactInputSingle(params);
+        amountOut = ISwapRouter(uniswapRouter).exactInputSingle(params);
         IWETH(WETH).withdraw(amountOut);
         payable(msg.sender).transfer(amountOut);
 
@@ -155,7 +159,7 @@ contract QEMMASwap {
         uint256 deadline
     ) external returns (uint256 amountOut) {
         IERC20(qemmaToken).transferFrom(msg.sender, address(this), amountIn);
-        IERC20(qemmaToken).approve(address(UNISWAP_V3_ROUTER), amountIn);
+        IERC20(qemmaToken).approve(uniswapRouter, amountIn);
 
         ISwapRouter.ExactInputSingleParams memory params = ISwapRouter.ExactInputSingleParams({
             tokenIn:           qemmaToken,
@@ -168,7 +172,7 @@ contract QEMMASwap {
             sqrtPriceLimitX96: 0
         });
 
-        amountOut = UNISWAP_V3_ROUTER.exactInputSingle(params);
+        amountOut = ISwapRouter(uniswapRouter).exactInputSingle(params);
         _recordSwap(msg.sender, qemmaToken, USDT, amountIn, amountOut);
         emit SwapExecuted(msg.sender, qemmaToken, USDT, amountIn, amountOut);
     }
@@ -196,6 +200,24 @@ contract QEMMASwap {
 
     function getSwapStats() external view returns (uint256 swaps, uint256 volETH, uint256 volQEMMA) {
         return (totalSwapsExecuted, totalVolumeETH, totalVolumeQEMMA);
+    }
+
+    function whitelistToken(address token, bool allowed) external onlyOwner {
+        require(token != address(0), "Invalid token");
+        isWhitelisted[token] = allowed;
+    }
+
+    function setDefaultFeeTier(uint24 feeTier) external onlyOwner {
+        require(
+            feeTier == FEE_LOW || feeTier == FEE_MEDIUM || feeTier == FEE_HIGH,
+            "Invalid fee tier"
+        );
+        defaultFeeTier = feeTier;
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "Invalid owner");
+        owner = newOwner;
     }
 
     function rescueETH() external onlyOwner {

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Quantum Emma",
     "slug": "quantum-emma",
-    "version": "4.0.1",
+    "version": "5.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -44,7 +44,7 @@
     ],
     "extra": {
       "appName": "Quantum Emma",
-      "version": "4.0.1",
+      "version": "5.6.0",
       "owner": "Grigori Saks",
       "copyright": "© 2026 Grigori Saks — All Rights Reserved",
       "network": "ethereum",

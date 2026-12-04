@@ -1,5 +1,5 @@
 # ⛓ Quantum Emma — Sepolia Testnet Deploy Guide
-**Version:** v5.3.0 · Stand: 10. Juni 2026  
+**Release metadata:** v5.6.0 · deployment requires separate approval and credentials
 **© 2026 Grigori Saks — All Rights Reserved — Patent Pending**
 
 ---
@@ -110,9 +110,9 @@ ALCHEMY_API_KEY=dein_alchemy_key
 ETHERSCAN_API_KEY=dein_etherscan_key
 EOF
 
-npm install --save-dev hardhat @nomicfoundation/hardhat-toolbox @openzeppelin/contracts ethers dotenv
-cp deployment/hardhat.config.js hardhat.config.js
-npx hardhat compile
+npm ci
+npm run contracts:compile
+npm run contracts:test
 npx hardhat run contracts/deploy/deploy.js --network sepolia
 ```
 

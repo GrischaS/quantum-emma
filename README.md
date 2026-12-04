@@ -1,143 +1,63 @@
-# QUANTUM EMMA — Enterprise v4.1
-## AI-Powered Trading Platform · DeFi Ecosystem · QEMMA Token
-### © 2026 Grigori Saks — All Rights Reserved — Patent Pending
+# Quantum Emma
 
-[![Live](https://img.shields.io/badge/LIVE-quantum--emma--app.base44.app-8b5cf6?style=for-the-badge)](https://quantum-emma-app.base44.app)
-[![Version](https://img.shields.io/badge/Version-4.1.0-fbbf24?style=for-the-badge)](https://github.com/GrischaS/quantum-emma)
-[![Audit](https://img.shields.io/badge/Smart_Contracts-A%2B_Audited-4ade80?style=for-the-badge)](https://github.com/GrischaS/quantum-emma/tree/main/contracts)
-[![Patent](https://img.shields.io/badge/Patent-Pending-f472b6?style=for-the-badge)](https://github.com/GrischaS/quantum-emma)
+Release-foundation baseline **5.6.0** for the checked-in Expo React Native, web UI, Electron, and Solidity sources.
 
----
+This branch adds a reproducible contract check and release-metadata discipline. It does **not** claim that the repository currently contains a runnable root web or Electron product build.
 
-## 🌐 Live Web App
-**[https://quantum-emma-app.base44.app](https://quantum-emma-app.base44.app)**
+## Current build surfaces
 
----
+| Surface | Current evidence | Status |
+| --- | --- | --- |
+| Solidity contracts | Seven contracts, Hardhat config, fixtures, and tests at the repository root | Verified by the blocking `contracts` job in `.github/workflows/ci.yml` |
+| Expo / React Native | `android/` source, manifest, and package metadata | Source present; a lockfile, EAS configuration, required assets, and service configuration must be completed before a release build |
+| Web | React JSX page/component sources in `pages/` | Not independently buildable from this repository; root entrypoint, framework config, app dependencies, and `build` script are missing |
+| Electron | `electron/main.js` and `electron/preload.js` | Source only; Electron/electron-builder package config and package assets are missing |
+| Deployment | Vercel, Netlify, Docker, Azure, and GitHub examples under `deployment/` | Templates only until their target application/build is real |
+| Design handoff | Color tokens and guidance in `design/` and `docs/DESIGN_HANDOFF.md` | Ready for Figma/Canva handoff; no external assets or tool-specific IDs are assumed |
 
-## 📦 Repository Structure
+The Base44 URL referenced by existing source files is an external deployment reference, not a build generated from this branch.
 
-```
-quantum-emma/
-├── pages/              # React Web App — 10 Enterprise Modules
-│   ├── Home.jsx        # Dashboard + Download Center
-│   ├── Trading.jsx     # Pro Trading Terminal
-│   ├── Portfolio.jsx   # Wallet & QEMMA Coin
-│   ├── Agents.jsx      # Oracle AI Chat (12 Agents)
-│   ├── MetaMemory.jsx  # HQMLL + Krealogoik Engine
-│   ├── Research.jsx    # Deep Research (8 Domains)
-│   ├── Mining.jsx      # 4 Pools + Halving Clock
-│   ├── Staking.jsx     # 60% APY + 5 Tiers
-│   ├── Governance.jsx  # DAO + Treasury + Voting
-│   └── Platform.jsx    # Hub + Secret Tools + Cloud
-│
-├── contracts/          # Solidity Smart Contracts (7 Audited)
-│   ├── QEMMAToken.sol
-│   ├── QEMMAMining.sol
-│   ├── QEMMAStaking.sol
-│   ├── QEMMAGovernance.sol
-│   ├── QEMMASwap.sol
-│   ├── QEMMAMetaCodex.sol
-│   ├── QEMMAMetaMemory.sol
-│   └── deploy/deploy.js
-│
-├── android/            # React Native / Expo (Android App)
-│   ├── app.json
-│   ├── package.json
-│   └── app/src/
-│       ├── navigation/AppNavigator.tsx
-│       └── screens/
-│           ├── DashboardScreen.tsx
-│           ├── TradingScreen.tsx
-│           ├── WalletScreen.tsx
-│           ├── StakingScreen.tsx
-│           ├── MiningScreen.tsx
-│           └── ChatScreen.tsx
-│
-├── whitepaper/         # QEMMA Whitepaper v1.0
-│   └── QEMMA_Whitepaper_v1.md
-│
-└── deployment/         # CI/CD + Docker + Build Guides
-    ├── README.md
-    ├── BUILD_GUIDE.md
-    ├── Dockerfile
-    ├── docker-compose.yml
-    ├── vercel.json
-    ├── netlify.toml
-    └── .github/workflows/deploy.yml
-```
+## Contract verification
 
----
+The root `package.json` is the contract/release toolchain, not a web application manifest. Install only from its lockfile:
 
-## 🚀 Quick Start
-
-### Web App (Live)
-```
-https://quantum-emma-app.base44.app
-```
-
-### Windows Desktop
 ```bash
-npm install && npm run build:win
-# → dist/QEMMA-Setup-v4.1.0.exe (~148 MB)
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:version
+npm run contracts:compile
+npm run contracts:test
 ```
 
-### Android APK
+These commands do not require deployment credentials. Remote networks receive no signer when `DEPLOYER_PRIVATE_KEY` is absent, and the deployment script exits before transacting. A real deployment still requires the explicitly documented testnet/mainnet credentials and a separate approval.
+
+## Repository layout
+
+```text
+contracts/              Solidity sources, deployment script, and tests
+android/                Expo/React Native source and metadata
+pages/                  Standalone JSX page/component sources
+electron/               Electron main/preload source only
+design/tokens.json      Shared color-token handoff data
+deployment/             Deployment templates and guides
+scripts/check-version.js
+                        Dependency-free release metadata check
+```
+
+## Release version
+
+`VERSION` is the canonical product version. The checker validates the package, Expo, Electron, deployment, and release-workflow fields it owns. Android/iOS store counters are deliberately separate and are not rewritten as semantic versions.
+
 ```bash
-cd android && npm install
-eas build --platform android --profile preview
-# → QEMMA-v4.1.0.apk (~48 MB)
+node scripts/check-version.js
 ```
 
-### Smart Contracts
-```bash
-cd contracts
-npx hardhat compile
-npx hardhat run deploy/deploy.js --network sepolia
-```
+See [Versioning](docs/VERSIONING.md) before preparing a release. The release script is not run by contract CI and is not a substitute for reviewed release approval.
 
----
+## Delivery notes
 
-## 🤖 AI System — Meta Genius TR2
+- [Build and deployment guide](BUILD_GUIDE.md)
+- [Deployment readiness](deployment/README.md)
+- [Roadmap](ROADMAP.md)
+- [Figma / Canva handoff](docs/DESIGN_HANDOFF.md)
 
-**12 Agents:** ALPHA-Q · BETA-N · GAMMA-R · DELTA-H · EPSILON-S · ZETA-M · ETA-P · THETA-D · IOTA-V · KAPPA-E · LAMBDA-O · META-TR2
-
-**HQMLL Framework:** 7 Layers · Loss: 0.002 · Accuracy: 98.3% · Epoch 1,247
-
-**Krealogoik Engine:** 286+ Novel Inventions · Avg Originality: 92.1% · Patent Pending
-
----
-
-## 🪙 QEMMA Token
-
-| Property | Value |
-|----------|-------|
-| Symbol | QEMMA |
-| Standard | ERC-20 · Ethereum |
-| Max Supply | 100,000,000 |
-| Circulating | 15,200,000 (Genesis) |
-| Current Price | $0.63 |
-| Phase | GENESIS |
-| Audit | A+ (0 Critical) |
-
----
-
-## 📈 Exchange Listing Roadmap
-
-1. Uniswap V3 (IDO Day) → CoinGecko → CoinMarketCap
-2. Gate.io · MEXC (Q3 2026)
-3. Bybit (Q4 2026)
-4. Binance (2027 Target)
-
----
-
-## 👤 Author
-
-**Grigori Saks**
-- Email: grischasaks@gmail.com
-- GitHub: [@GrischaS](https://github.com/GrischaS)
-- Platform: [Quantum Emma](https://quantum-emma-app.base44.app)
-
----
-
-*© 2026 Grigori Saks — All Rights Reserved — Patent Pending*
-*Quantum Emma · Meta Genius TR2 · HQMLL · Krealogoik*
+No production audit, deployment, store release, or external design delivery is represented as complete by this release-foundation slice.

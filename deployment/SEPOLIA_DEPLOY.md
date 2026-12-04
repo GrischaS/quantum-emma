@@ -1,5 +1,5 @@
 # 🚀 Quantum Emma — Sepolia Testnet Deploy Guide
-**Version:** v4.1.2 · © 2026 Grigori Saks — All Rights Reserved
+**Release metadata:** v5.6.0 · deployment not performed in this release-foundation slice
 
 ---
 
@@ -89,13 +89,16 @@ ETHERSCAN_API_KEY=dein_etherscan_key
 ## SCHRITT 6 — Deploy auf Sepolia! 🚀
 
 ```bash
-# 1. Dependencies installieren (falls noch nicht)
-npm install
+# 1. Locked dependencies installieren
+npm ci
 
 # 2. Contracts kompilieren
-npx hardhat compile
+npm run contracts:compile
 
-# 3. 🚀 AUF SEPOLIA DEPLOYEN
+# 3. Bestehende Tests ausführen
+npm run contracts:test
+
+# 4. Nur nach expliziter Freigabe auf Sepolia deployen
 npx hardhat run contracts/deploy/deploy.js --network sepolia
 ```
 

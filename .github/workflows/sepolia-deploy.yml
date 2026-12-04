@@ -57,9 +57,6 @@ jobs:
             dotenv
         continue-on-error: false
 
-      - name: Setup hardhat config
-        run: cp deployment/hardhat.config.js hardhat.config.js
-
       - name: Compile contracts
         run: |
           echo "Compiling 7 QEMMA contracts..."

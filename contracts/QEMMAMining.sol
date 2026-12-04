@@ -41,6 +41,7 @@ contract QEMMAMining {
     uint256 public poolCount;
     mapping(uint256 => Pool) public pools;
     mapping(address => uint256) public minerPool; // miner → poolId
+    mapping(address => uint8) public minerAgent;
     mapping(uint256 => address[]) public poolMembers;
 
     // ─── MINING SUBMISSIONS ───────────────────────────────────────────────────
@@ -85,7 +86,7 @@ contract QEMMAMining {
         _createPool("ALPHA POOL",   1, 100, true);
         _createPool("NEURAL POOL",  2, 150, true);
         _createPool("GAMMA POOL",   3, 80,  true);
-        _createPool("HEALING POOL", 4, 120, false);
+        _createPool("HEALING POOL", 4, 120, true);
     }
 
     function _createPool(string memory name, uint8 agentId, uint256 feeBps, bool active) internal {
@@ -104,6 +105,16 @@ contract QEMMAMining {
     }
 
     function joinPool(uint256 poolId) external {
+        _joinPool(poolId);
+    }
+
+    function registerMiner(uint256 poolId, uint8 agentId) external {
+        require(agentId >= 1 && agentId <= 12, "Invalid agent");
+        _joinPool(poolId);
+        minerAgent[msg.sender] = agentId;
+    }
+
+    function _joinPool(uint256 poolId) internal {
         require(pools[poolId].active, "Pool not active");
         require(minerPool[msg.sender] == 0, "Already in a pool");
         minerPool[msg.sender] = poolId;
@@ -178,6 +189,17 @@ contract QEMMAMining {
         hashPower[miner] = power;
         totalNetworkHashPower = totalNetworkHashPower - old + power;
         emit HashPowerUpdated(miner, power);
+    }
+
+    function setDifficulty(uint256 newDifficulty) external onlyOwner {
+        require(
+            newDifficulty >= 1 && newDifficulty <= MAX_DIFFICULTY,
+            "Invalid difficulty"
+        );
+        uint256 oldDifficulty = difficulty;
+        difficulty = newDifficulty;
+        lastDifficultyAdjust = block.number;
+        emit DifficultyAdjusted(oldDifficulty, newDifficulty);
     }
 
     function getPoolInfo(uint256 poolId) external view returns (

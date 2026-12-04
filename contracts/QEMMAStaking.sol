@@ -90,7 +90,8 @@ contract QEMMAStaking {
         UserStake storage s = userStakes[msg.sender][stakeIndex];
         require(s.active, "Stake not active");
 
-        uint256 amount = s.amount;
+        uint256 principal = s.amount;
+        uint256 amount = principal;
         uint256 penalty = 0;
 
         // Early unstake penalty: 15% if locked period not complete
@@ -105,8 +106,8 @@ contract QEMMAStaking {
 
         s.active = false;
         s.amount = 0;
-        totalUserStaked[msg.sender] -= userStakes[msg.sender][stakeIndex].amount + amount; // net
-        totalValueLocked -= (s.amount + penalty);
+        totalUserStaked[msg.sender] -= principal;
+        totalValueLocked -= principal;
 
         require(qemmaToken.transfer(msg.sender, amount), "Transfer failed");
         if (penalty > 0) {
@@ -149,6 +150,10 @@ contract QEMMAStaking {
         uint256 elapsed = block.timestamp - s.lastClaimed;
         uint256 apy = lockTiers[s.tierIndex].apyBps;
         return (s.amount * apy * elapsed) / (365 days * 10_000);
+    }
+
+    function pendingRewards(address user, uint256 stakeIndex) external view returns (uint256) {
+        return pendingReward(user, stakeIndex);
     }
 
     function totalPendingRewards(address user) external view returns (uint256 total) {

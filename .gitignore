@@ -1,1 +1,9 @@
 .env
+.env.local
+node_modules/
+artifacts/
+cache/
+coverage/
+gas-report.txt
+deployed-addresses.json
+deployment_*.json
